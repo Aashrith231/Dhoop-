@@ -6,3 +6,8 @@ output
 !.env.example
 .aws-sam
 *.log
+.npm/
+aws/.bundle/
+**/samconfig.toml
+*.db
+*.db-*

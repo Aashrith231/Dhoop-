@@ -19,21 +19,30 @@ import {
   clock,
   duration,
   range,
-  sunnyWindows,
   dateText,
   clothes,
   activityNames,
-  dailyPlan,
   type Activity,
   type Fabric,
 } from './plan'
 import { Dialog, Art, WeatherIcon, Option } from './shared'
 
-export function Hero({ day, now, name }: { day: Day; now: number; name: string }) {
+export function Hero({
+  day,
+  now,
+  name,
+  children,
+}: {
+  day: Day
+  now: number
+  name: string
+  children: React.ReactNode
+}) {
   const h = day.hours[Math.floor(now)]
   const greeting = now < 12 ? 'morning' : now < 17 ? 'afternoon' : 'evening'
   return (
     <section className="hero">
+      {children}
       <div className="date">
         <CalendarDays size={17} />
         {dateText(day.date, true)}
@@ -76,9 +85,19 @@ export function Hero({ day, now, name }: { day: Day; now: number; name: string }
   )
 }
 
-export function SunCard({ day, now, index }: { day: Day; now: number; index: number }) {
+export function SunCard({
+  day,
+  now,
+  index,
+  windows,
+}: {
+  day: Day
+  now: number
+  index: number
+  windows: { start: number; end: number }[]
+}) {
   const span = day.sunset - day.sunrise
-  const clearest = sunnyWindows(day).sort((a, b) => b.end - b.start - (a.end - a.start))[0]
+  const clearest = windows.slice().sort((a, b) => b.end - b.start - (a.end - a.start))[0]
   const daylight = index === 0 && now > day.sunrise && now < day.sunset
   const progress = daylight ? (now - day.sunrise) / span : 0.5
   const sunX = 12 + 336 * progress,
@@ -156,7 +175,9 @@ export function Daily({
   fabric,
   ids,
   setIds,
+  activities,
 }: {
+  activities: Activity[]
   index: number
   setIndex: (index: number) => void
   days: Day[]
@@ -170,7 +191,7 @@ export function Daily({
   const [draft, setDraft] = useState<number[]>([])
   const [picking, setPicking] = useState(false)
   const day = days[index]
-  const plan = dailyPlan(day, ids, fabric, index === 0 ? now : 0)
+  const plan = activities.filter((a) => ids.includes(a.id))
   const edit = () => {
     setDraft(ids)
     setEditing(true)

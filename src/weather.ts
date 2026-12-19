@@ -167,7 +167,7 @@ const fields = [
 
 type Hourly = Record<(typeof fields)[number], number[]> & { time: string[] }
 
-function parseDays(city: City, at: number, data: Hourly) {
+export function parseDays(city: City, at: number, data: Hourly) {
   return week(city, at, (day, time, _, date) => {
     const i = day * 24 + time
     const expected = date + 'T' + String(time).padStart(2, '0') + ':00'

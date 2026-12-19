@@ -1,4 +1,8 @@
 import { useState, useEffect } from 'react'
+import { usePlanner } from './usePlanner'
+import { Ask } from './Ask'
+import { ServiceDetails } from './Tracking'
+import { clothes } from './plan'
 
 import {
   LayoutGrid,
@@ -12,15 +16,7 @@ import {
   Search,
   Check,
 } from 'lucide-react'
-import {
-  cities,
-  loadWeather,
-  sampleWeather,
-  searchCities,
-  timeIST,
-  todayIST,
-  type City,
-} from './weather'
+import { cities, searchCities, timeIST, todayIST, type City } from './weather'
 import { clock, type Fabric } from './plan'
 import { useLocal, Dialog, Option } from './shared'
 import { Hero, Daily, SunCard, Tonight } from './Today'
@@ -102,11 +98,11 @@ export function App() {
   const [name, setName] = useLocal('name', import.meta.env.DEV ? 'Ashrith' : '')
   const [fabric, setFabric] = useLocal<Fabric>('fabric', 'Cotton shirt')
   const [ids, setIds] = useLocal('routine', [0, 1, 2, 3, 6])
-  const [data, setData] = useState(() => sampleWeather(city))
-  const [loading, setLoading] = useState(true)
+
   const [modal, setModal] = useState('')
   const [now, setNow] = useState(Date.now)
-  const [refresh, setRefresh] = useState(0)
+  const api = usePlanner(city, fabric, now)
+  const { data, loading, planner, service } = api
   const date = todayIST(now),
     hour = timeIST(now)
   useEffect(() => {
@@ -122,25 +118,10 @@ export function App() {
     }
   }, [])
   useEffect(() => {
-    const controller = new AbortController()
-    function update() {
-      setLoading(true)
-      loadWeather(city, controller.signal).then((result) => {
-        if (!controller.signal.aborted) {
-          setData(result)
-          setLoading(false)
-        }
-      })
-    }
-    update()
-    const interval = setInterval(update, 1800000)
-    window.addEventListener('online', update)
-    return () => {
-      controller.abort()
-      clearInterval(interval)
-      window.removeEventListener('online', update)
-    }
-  }, [city, date, refresh])
+    const [path, , item] = page.split('/')
+    const requested = Object.keys(clothes).find((f) => encodeURIComponent(f) === item)
+    if (path === 'laundry' && requested) setFabric(requested as Fabric)
+  }, [page])
   const close = () => setModal('')
   const days = data.days
   const [planDate, setPlanDate] = useState('')
@@ -192,7 +173,7 @@ export function App() {
       </header>
       <main className="wrap">
         {data.source !== 'live' && current !== 'cosy' && (
-          <button className="status" disabled={loading} onClick={() => setRefresh((x) => x + 1)}>
+          <button className="status" disabled={loading} onClick={api.reload}>
             <RefreshCw size={14} />
             {status}
             {!loading && ' · Retry'}
@@ -200,10 +181,18 @@ export function App() {
         )}
         {current === 'today' ? (
           <>
-            <Hero day={days[0]} now={hour} name={name} />
+            <Hero day={days[0]} now={hour} name={name}>
+              {service && <Ask send={api.ask} modelEnabled={service.modelEnabled} />}
+            </Hero>
+            {api.personal.watch && (
+              <a className="watch-banner" href="#laundry">
+                {api.personal.watch.fabric} · {api.personal.watch.change || 'Tracking your laundry'} →
+              </a>
+            )}
             <div className="dashboard">
               <Daily
                 key={date}
+                activities={planner.plans[planIndex].activities}
                 index={planIndex}
                 setIndex={(i) => setPlanDate(days[i].date)}
                 now={hour}
@@ -213,15 +202,27 @@ export function App() {
                 setIds={setIds}
               />
               <aside>
-                <SunCard day={days[planIndex]} now={hour} index={planIndex} />
+                <SunCard
+                  windows={planner.sunshine[planIndex]}
+                  day={days[planIndex]}
+                  now={hour}
+                  index={planIndex}
+                />
                 <Tonight />
               </aside>
             </div>
           </>
         ) : current === 'forecast' ? (
-          <ForecastPage key={page} initialDay={initialDay} days={days} now={hour} />
+          <ForecastPage
+            sunshine={planner.sunshine}
+            key={page}
+            initialDay={initialDay}
+            days={days}
+            now={hour}
+          />
         ) : current === 'laundry' ? (
           <Laundry
+            api={api}
             key={page + date + city.name}
             initialDay={initialDay}
             days={days}
@@ -230,7 +231,7 @@ export function App() {
             setFabric={setFabric}
           />
         ) : (
-          <Cosy date={date} />
+          <Cosy key={dayParam} date={date} requested={dayParam} />
         )}
       </main>
       <footer className="wrap">
@@ -244,18 +245,27 @@ export function App() {
             GeoNames
           </a>
         </span>
-        <button disabled={loading} onClick={() => setRefresh((x) => x + 1)} aria-label="Refresh weather">
+        <button onClick={() => setModal('service')}>
+          {service
+            ? service.storage === 'Unavailable'
+              ? 'Planner only · storage offline'
+              : service.storage
+            : loading
+              ? 'Connecting…'
+              : 'Browser fallback'}{' '}
+          · Details
+        </button>
+        <button disabled={loading} onClick={api.reload} aria-label="Refresh weather">
           <RefreshCw size={13} />
           {status}
         </button>
       </footer>
+      {modal === 'service' && <ServiceDetails api={api} close={close} />}
       {modal === 'city' && (
         <CityDialog
           city={city}
           choose={(c) => {
             if (c !== city) {
-              setData(sampleWeather(c))
-              setLoading(true)
               setCity(c)
             }
             close()
@@ -276,7 +286,10 @@ export function App() {
               Your first name
               <input name="name" maxLength={16} defaultValue={name} placeholder="Optional" />
             </label>
-            <p>Leave blank for a simple greeting. Your name and preferences stay in this browser.</p>
+            <p>
+              Leave blank for a simple greeting. Your name stays in this browser. Tracked laundry and
+              feedback use a separate anonymous profile.
+            </p>
             <button type="button" className="option" onClick={() => setModal('city')}>
               <MapPin size={18} />
               {city.name} <small>Change city</small>

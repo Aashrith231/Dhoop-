@@ -1,11 +1,23 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: Dhoop hourly forecast service
+Description: Dhoop winter activity planner
 Parameters:
   WebOrigin:
     Type: String
     Default: http://localhost:5173
-    Description: Origin of the Dhoop website without a trailing slash
+    Description: Website origin without a trailing slash
+  OwnerKey:
+    Type: String
+    AllowedPattern: '^([a-f0-9]{64})?$'
+    Default: ''
+    Description: Optional browser fingerprint for private SNS alerts
+  ModelId:
+    Type: String
+    Default: ''
+    AllowedPattern: '^[a-zA-Z0-9.:-]*$'
+    Description: Optional regional Bedrock foundation model ID with Converse support
+Conditions:
+  UseModel: !Not [!Equals [!Ref ModelId, '']]
 Resources:
   ForecastApi:
     Type: AWS::Serverless::HttpApi
@@ -18,10 +30,26 @@ Resources:
       CorsConfiguration:
         AllowOrigins:
           - !Ref WebOrigin
-        AllowMethods: [GET]
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [authorization, content-type]
       DefaultRouteSettings:
         ThrottlingBurstLimit: 10
         ThrottlingRateLimit: 5
+  Profiles:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: expires
+        Enabled: true
+  Updates:
+    Type: AWS::SNS::Topic
   ForecastFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -37,7 +65,69 @@ Resources:
             ApiId: !Ref ForecastApi
             Method: GET
             Path: /forecast
+  Planner:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .bundle/api/
+      Handler: planner.handler
+      Runtime: nodejs22.x
+      MemorySize: 384
+      Timeout: 24
+      Environment:
+        Variables:
+          DHOOP_TABLE: !Ref Profiles
+          DHOOP_OWNER: !Ref OwnerKey
+          DHOOP_TOPIC: !Ref Updates
+          DHOOP_MODEL_ID: !Ref ModelId
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem]
+              Resource: !GetAtt Profiles.Arn
+        - !If
+          - UseModel
+          - Statement:
+              - Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource: !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/${ModelId}'
+          - !Ref AWS::NoValue
+      Events:
+        Plan:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ForecastApi
+            Method: POST
+            Path: /planner
+  Recheck:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .bundle/api/
+      Handler: planner.scheduled
+      Runtime: nodejs22.x
+      Timeout: 120
+      MemorySize: 256
+      Environment:
+        Variables:
+          DHOOP_TABLE: !Ref Profiles
+          DHOOP_OWNER: !Ref OwnerKey
+          DHOOP_TOPIC: !Ref Updates
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:Scan, dynamodb:PutItem]
+              Resource: !GetAtt Profiles.Arn
+            - Effect: Allow
+              Action: sns:Publish
+              Resource: !Ref Updates
+      Events:
+        RecheckLaundry:
+          Type: Schedule
+          Properties:
+            Schedule: rate(30 minutes)
 Outputs:
+  PlannerUrl:
+    Value: !Sub 'https://${ForecastApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/planner'
   ForecastUrl:
-    Description: Set VITE_FORECAST_URL to this public endpoint
     Value: !Sub 'https://${ForecastApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/forecast'
+  AlertsTopic:
+    Value: !Ref Updates

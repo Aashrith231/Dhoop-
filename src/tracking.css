@@ -1,0 +1,149 @@
+.tracking {
+  clear: both;
+}
+.tracking h3,
+.dialog-inner h3 {
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  margin: 10px 0;
+  font-size: 18px;
+}
+.tracking small {
+  display: block;
+  color: #715945;
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: 8px;
+}
+.tracking .primary {
+  margin-top: 13px;
+}
+.tracking .rain-trial {
+  margin-top: 8px;
+  gap: 7px;
+}
+.tracking-info {
+  border-top: 1px solid #edcfac;
+  margin-top: 16px;
+  padding-top: 12px;
+}
+.tracking-info .art {
+  float: right;
+  width: 50px;
+  margin: 5px;
+}
+.tracking .feedback-note {
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tracking .alert-change {
+  background: #fffaf3;
+  color: #873711;
+  padding: 12px;
+  border-radius: 12px;
+}
+.reports {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.reports button {
+  font-weight: 600;
+  font-size: 14px;
+  border-radius: 20px;
+  background: #fffaf4;
+  padding: 10px 15px;
+  border: 1px solid #efd1af;
+}
+.reports button:hover {
+  border-color: var(--accent);
+}
+.watch-banner {
+  display: block;
+  margin-top: 16px;
+  font-weight: 610;
+  color: #97390f;
+  line-height: 1.4;
+  text-align: center;
+  background: #fff0dc;
+  border-radius: 14px;
+  padding: 13px;
+  font-size: 15px;
+}
+.rain-compare {
+  background: #fff1db;
+  padding: 15px 20px 24px;
+  border-radius: 16px;
+}
+.rain-compare p {
+  font-size: 14px;
+  margin: 12px 0 4px;
+}
+.rain-compare b {
+  font-size: 20px;
+  letter-spacing: -0.03em;
+}
+.service-list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 11px;
+  font-size: 14px;
+  background: #fff3dc;
+  padding: 18px;
+  border-radius: 16px;
+  margin-top: 22px;
+}
+.service-list dd {
+  text-align: right;
+  font-weight: 650;
+  margin: 0;
+}
+.dialog-inner code {
+  overflow-wrap: anywhere;
+}
+.hero .ask-launch {
+  z-index: 1;
+}
+@media (max-width: 500px) {
+  .hero .ask-launch {
+    top: 12px;
+    right: 12px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 380px) {
+  .hero .date {
+    font-size: 11px;
+    gap: 4px;
+  }
+  .hero .ask-launch {
+    font-size: 11px;
+    right: 8px;
+  }
+}
+
+.compare-times {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 17px;
+  background: #fffaf2;
+  border-radius: 14px;
+  margin-top: 9px;
+  font-size: 14px;
+  color: #715945;
+}
+.compare-times b {
+  display: block;
+  color: #39251a;
+  margin-top: 5px;
+  font-size: 17px;
+}
+.compare-times div:last-child b {
+  color: var(--accent);
+}

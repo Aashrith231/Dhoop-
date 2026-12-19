@@ -69,9 +69,9 @@ export function dryingRate(h: Hour) {
 }
 
 export type Drying = { start: number; end: number; progress: number; reason: 'rain' | 'sunset' | 'dry' }
-export function estimate(day: Day, fabric: Fabric, start: number): Drying {
+export function estimate(day: Day, fabric: Fabric, start: number, factor = 1): Drying {
   let work = 0
-  const needed = clothes[fabric]
+  const needed = clothes[fabric] * factor
   for (let t = start; t < day.sunset; t += 0.25) {
     const h = day.hours[Math.floor(t)]
     if (wet(h)) return { start, end: t, progress: work / needed, reason: 'rain' }
@@ -83,12 +83,12 @@ export function estimate(day: Day, fabric: Fabric, start: number): Drying {
 }
 
 // Try successive hang times, including after rain. Prefer prompt starts with useful drying rates.
-export function bestDrying(day: Day, fabric: Fabric, from = 0) {
+export function bestDrying(day: Day, fabric: Fabric, from = 0, factor = 1) {
   const first = Math.ceil(Math.max(from, day.sunrise) * 4) / 4
   let best: Drying | undefined
   let top = -Infinity
   for (let t = first; t < day.sunset; t += 0.25) {
-    const result = estimate(day, fabric, t)
+    const result = estimate(day, fabric, t, factor)
     const rate = dryingRate(day.hours[Math.floor(t)])
     if (!rate) continue
     const score =
@@ -122,11 +122,17 @@ export type Activity = {
   why: string
 }
 
-export function dailyPlan(day: Day, selected: number[], fabric: Fabric, from = 0): Activity[] {
+export function dailyPlan(
+  day: Day,
+  selected: number[],
+  fabric: Fabric,
+  from = 0,
+  factor = 1,
+): Activity[] {
   const daylight = day.hours.filter((h) => h.time >= day.sunrise && h.time + 1 <= day.sunset)
   const bright = daylight.filter(sunny)
   const clear = daylight.filter((h) => !wet(h) && h.visibility >= 1)
-  const dry = bestDrying(day, fabric, from)
+  const dry = bestDrying(day, fabric, from, factor)
   const pick = (list: Hour[], rate: (h: Hour) => number) =>
     list.slice().sort((a, b) => rate(b) - rate(a))[0]
   const warm = pick(daylight, (h) => h.temp - Math.abs(h.time - 13) * 0.001)

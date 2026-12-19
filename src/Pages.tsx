@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import type { Controller } from './usePlanner'
+import { Tracking } from './Tracking'
 import {
   Bookmark,
   Check,
@@ -10,22 +12,11 @@ import {
   ArrowRight,
 } from 'lucide-react'
 import { type Day, condition } from './weather'
-import {
-  clock,
-  dateText,
-  range,
-  duration,
-  sunnyWindows,
-  clothes,
-  type Fabric,
-  bestDrying,
-  estimate,
-} from './plan'
+import { clock, dateText, range, duration, clothes, type Fabric } from './plan'
 import { Art, DayChooser, WeatherIcon, useLocal } from './shared'
 import { moods, picks, type Mood, type PickSet } from './picks'
 
-function Sunshine({ day }: { day: Day }) {
-  const windows = sunnyWindows(day)
+function Sunshine({ day, windows }: { day: Day; windows: { start: number; end: number }[] }) {
   return (
     <div className="sunny">
       <Sun size={21} />
@@ -38,10 +29,12 @@ function Sunshine({ day }: { day: Day }) {
 }
 
 export function ForecastPage({
+  sunshine,
   days,
   now,
   initialDay,
 }: {
+  sunshine: { start: number; end: number }[][]
   days: Day[]
   now: number
   initialDay: number
@@ -60,7 +53,7 @@ export function ForecastPage({
             {Math.round(day.high)}° / {Math.round(day.low)}°
           </b>
         </div>
-        <Sunshine day={day} />
+        <Sunshine day={day} windows={sunshine[index]} />
         {index === 0 && now >= 1 && (
           <button className="plain earlier" onClick={() => setShowAll(!showAll)}>
             {showAll ? 'Show from now' : 'Include earlier hours'}
@@ -110,6 +103,7 @@ export function ForecastPage({
 }
 
 export function Laundry({
+  api,
   days,
   now,
   initialDay,
@@ -120,16 +114,17 @@ export function Laundry({
   days: Day[]
   now: number
   fabric: Fabric
+  api: Controller
   setFabric: (f: Fabric) => void
 }) {
   const [index, setIndex] = useState(initialDay)
   const [time, setTime] = useState<number>()
   const day = days[index]
   const from = index === 0 ? now : 0
-  const anytime = bestDrying(day, fabric, from)
-  const result = time !== undefined ? estimate(day, fabric, time) : anytime
+  const { starts, best: anytime } = api.planner.plans[index]
+  const result = time !== undefined ? starts[time] : anytime
   const dry = result?.reason === 'dry'
-  const next = bestDrying(days[index + 1], fabric)
+  const next = api.planner.plans[index + 1].best
   const first = Math.ceil(day.sunrise * 4)
   const times = Array.from({ length: Math.ceil(day.sunset * 4) - first }, (_, i) => (i + first) / 4)
   function change(i: number) {
@@ -209,7 +204,10 @@ export function Laundry({
               Check tomorrow <ArrowRight size={16} />
             </button>
           )}
-          {(index !== 0 || now < day.sunset || time !== undefined) && <Sunshine day={day} />}
+          {(index !== 0 || now < day.sunset || time !== undefined) && (
+            <Sunshine day={day} windows={api.planner.sunshine[index]} />
+          )}
+          <Tracking api={api} day={day} result={result} now={now} key={day.date + fabric + time} />
           <details>
             <summary>How we estimate drying</summary>
             <p>
@@ -260,20 +258,23 @@ function Pairing({ pick }: { pick: PickSet }) {
   )
 }
 type Filter = 'vegan' | 'quick' | 'caffeineFree'
-export function Cosy({ date }: { date: string }) {
+export function Cosy({ date, requested }: { date: string; requested?: string }) {
   const [mood, setMood] = useLocal<Mood | 'Any'>('mood', 'Any')
   const [filters, setFilters] = useLocal<Filter[]>('filters', [])
   const [saved, setSaved] = useLocal<string[]>('saved', [])
   const [selection, select] = useLocal('pairing', { date: '', id: '' })
   const [library, setLibrary] = useState(false)
   const matches = picks.filter((p) => (mood === 'Any' || p.mood === mood) && filters.every((f) => p[f]))
+  const [linked, setLinked] = useState(requested)
   const pick =
+    matches.find((p) => p.id === linked) ||
     (date === selection.date && matches.find((p) => p.id === selection.id)) ||
     matches[Math.floor(Date.parse(date) / 86400000) % matches.length]
   const toggle = (id: string) =>
     setSaved(saved.includes(id) ? saved.filter((i) => i !== id) : [...saved, id])
   function shuffle() {
     const rest = matches.filter((p) => p.id !== pick.id)
+    setLinked(undefined)
     if (rest.length) select({ date, id: rest[Math.floor(Math.random() * rest.length)].id })
   }
   const labels = { vegan: 'Vegan', caffeineFree: 'Caffeine-free', quick: '15 min or less' }
@@ -291,6 +292,7 @@ export function Cosy({ date }: { date: string }) {
               aria-pressed={!library && mood === m}
               onClick={() => {
                 setLibrary(false)
+                setLinked(undefined)
                 setMood(m)
               }}
             >
@@ -322,6 +324,12 @@ export function Cosy({ date }: { date: string }) {
         </>
       ) : (
         <>
+          {linked && !matches.some((p) => p.id === linked) && (
+            <p>
+              Your requested pairing doesn’t match your current filters. Showing a match for your saved
+              preferences.
+            </p>
+          )}
           <div className="filters">
             {(Object.keys(labels) as Filter[]).map((f) => (
               <label key={f}>

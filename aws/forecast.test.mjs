@@ -3,15 +3,16 @@ import assert from 'node:assert/strict'
 import { handler } from './function/index.mjs'
 import { cities, loadWeather, sampleWeather } from '../src/weather.ts'
 
-test('regional validation, Lambda cache, frontend parsing and direct fallback', async t => {
+test('regional validation, Lambda cache, frontend parsing and direct fallback', async (t) => {
   t.mock.method(Date, 'now', () => Date.parse('2026-12-21T06:00Z'))
   const endpoint = 'https://example.test/forecast'
   const city = cities[0]
-  const time = sampleWeather(city).days.flatMap(day =>
-    day.hours.map(hour => day.date + 'T' + String(hour.time).padStart(2, '0') + ':00'))
+  const time = sampleWeather(city).days.flatMap((day) =>
+    day.hours.map((hour) => day.date + 'T' + String(hour.time).padStart(2, '0') + ':00'),
+  )
   let upstream = 0
   let unavailable = false
-  t.mock.method(globalThis, 'fetch', async input => {
+  t.mock.method(globalThis, 'fetch', async (input) => {
     const url = new URL(input)
     if (url.origin + url.pathname === endpoint) {
       if (unavailable) return new Response(null, { status: 502 })

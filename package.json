@@ -6,10 +6,17 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "test": "node --experimental-strip-types --test src/*.test.ts aws/forecast.test.mjs",
-    "preview": "vite preview"
+    "test": "node --experimental-strip-types --test src/*.test.ts aws/*.test.ts aws/forecast.test.mjs",
+    "preview": "vite preview",
+    "bundle": "node aws/bundle.mjs",
+    "demo": "powershell -NoProfile -File aws/demo.ps1",
+    "test:demo": "node aws/check-demo.mjs"
   },
   "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.1194.0",
+    "@aws-sdk/client-dynamodb": "^3.1194.0",
+    "@aws-sdk/client-sns": "^3.1194.0",
+    "@aws-sdk/lib-dynamodb": "^3.1194.0",
     "@fontsource-variable/dm-sans": "^5.3.1",
     "@fontsource-variable/fraunces": "^5.3.2",
     "lucide-react": "^1.94.0",
@@ -23,6 +30,9 @@
     "@types/react-dom": "^19.3.0",
     "@types/suncalc": "^1.9.2",
     "@vitejs/plugin-react": "^5.2.0",
+    "esbuild": "^0.25.12",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.6.2",
     "typescript": "^5.9.3",
     "vite": "^7.3.8"
   }
