@@ -1,0 +1,43 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Dhoop hourly forecast service
+Parameters:
+  WebOrigin:
+    Type: String
+    Default: http://localhost:5173
+    Description: Origin of the Dhoop website without a trailing slash
+Resources:
+  ForecastApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: '$default'
+      DefinitionBody:
+        openapi: 3.0.1
+        info: { title: Dhoop, version: '1.0' }
+        paths: {}
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref WebOrigin
+        AllowMethods: [GET]
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 10
+        ThrottlingRateLimit: 5
+  ForecastFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: function/
+      Handler: index.handler
+      Runtime: nodejs22.x
+      Timeout: 7
+      MemorySize: 128
+      Events:
+        GetForecast:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ForecastApi
+            Method: GET
+            Path: /forecast
+Outputs:
+  ForecastUrl:
+    Description: Set VITE_FORECAST_URL to this public endpoint
+    Value: !Sub 'https://${ForecastApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/forecast'
