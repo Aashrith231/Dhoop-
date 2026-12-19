@@ -57,11 +57,12 @@ export function createApi(store: Store, local: boolean, forecastFor = weather) {
         ['plan', 'watch', 'cancel', 'feedback', 'reset', 'ask', 'simulate'].includes(action),
         'Unknown request.',
       )
+      const isOwner = !local && process.env.DHOOP_OWNER === id
       const service: Service = {
         engine: local ? 'Local handler' : 'Lambda',
         storage: local ? 'DynamoDB Local' : 'DynamoDB',
-        modelEnabled: !local && !!process.env.DHOOP_MODEL_ID,
-        emailEnabled: !local && !!process.env.DHOOP_TOPIC && process.env.DHOOP_OWNER === id,
+        modelEnabled: isOwner && !!process.env.DHOOP_MODEL_ID,
+        emailEnabled: isOwner && !!process.env.DHOOP_TOPIC,
         ownerKey: id,
       }
       let profile = empty(id)

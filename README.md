@@ -1,15 +1,32 @@
 # Dhoop
 
-Dhoop helps people plan winter routines using hourly forecasts for Indian cities. Try a cotton shirt and a hoodie at the same time. Dhoop estimates when to check them, warns when rain or sunset cuts the window short, and adjusts future estimates from household feedback.
+**Will Sunday’s wash be dry for school on Monday?** Dhoop turns an hourly forecast for an Indian city into a plan for the winter daylight left. Ask in English or Hinglish, choose a garment and check a hang time. If it’s too late, one tap selects the closest start that could still work that day.
+
+![Dhoop showing a New Delhi winter evening, tomorrow’s routine and daylight hours](docs/dhoop.jpg)
+
+## The Delhi example
+
+We recorded an Open-Meteo forecast on 19 December 2026. These results are for Sunday 20 December in New Delhi, with sunset at 5:29 pm IST.
+
+| Garment | Hang outside | Estimated outcome |
+| --- | --- | --- |
+| School uniform | 1 pm | Still damp at sunset |
+| School uniform | 12:30 pm | Dry around 4:45 pm, the smallest change that works in this forecast |
+| School uniform | 9 am | Dry around 1:30 pm |
+| Hoodie | 9 am | Dry around 4:15 pm |
+
+One simulated “Still damp” report on Saturday changes Sunday’s 9 am uniform estimate to 1:45 pm. The original estimate stays visible alongside the adjustment. The [short project writeup](SUBMISSION.md) describes the problem and the [AWS guide](aws/README.md) explains the build.
 
 ## Run the AWS demo locally
 
-On Windows use Node 22.20+, npm, a JDK 17+ and the AWS SAM CLI. No AWS account, access keys or Docker are needed for this path. The script recognises a SAM CLI installation in `tmp/sam-venv` or on PATH. In PowerShell from the repository root, run
+On Windows use Node 22.20+, npm, a JDK 17+ and the AWS SAM CLI. No AWS account, access keys or Docker are needed for this path. The script recognises a SAM CLI installation in `tmp/sam-venv` or on PATH. For the first run, use PowerShell from the repository root.
 
 ```powershell
 npm ci
 npm run demo
 ```
+
+On later runs, use `npm run demo` alone. Stop a running Vite server with Ctrl+C before reinstalling dependencies on Windows so that Rollup releases its native module.
 
 Open [the SAM demo](http://localhost:4173/). On first run the database script downloads the AWS DynamoDB Local archive, checks its published SHA-256, and starts a loopback-only instance on port 8111. The SAM script validates the template and packages the API. Vite preview loads the compiled planner from `.aws-sam/build/Planner/planner.cjs` directly in Node. DynamoDB Local persists data in `tmp/dynamodb/data`. This path runs the application code locally, without invoking the managed Lambda runtime. Use a live internet connection for the forecast. See [AWS setup](aws/README.md) for details.
 
@@ -37,11 +54,15 @@ For everyday development start DynamoDB Local with `./aws/start-local-db.ps1` an
 ```powershell
 npm test
 npm run build
-# With the SAM demo running and Chrome installed
+# With DynamoDB Local running and the SAM build in place
+npm run test:replay
+# With the local preview running, a live forecast and Chrome installed
 npm run test:demo
 ```
 
-The browser check uses a disposable profile. It tests tracking and feedback only if the actual forecast has a completed drying window. Offline tests use fixed fixtures for that branch.
+The replay works offline after setup. It feeds the recorded Delhi forecast and time into the built planner, checks the same-day correction, simulates a noon shower and verifies that feedback survives a fresh handler. It uses real DynamoDB Local reads and writes, rejects duplicate reports and removes its own test row. The recording is only used in this test. The browser check uses a disposable profile and tests feedback when the live forecast has a completed drying window.
+
+The [test recording](aws/delhi-2026-12-19.json) contains hourly data from [Open-Meteo](https://open-meteo.com/) for 28.61° N, 77.21° E, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We regrouped the values by field. The test reconstructs the hourly timestamps in IST.
 
 ## Credits
 

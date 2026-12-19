@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { BedrockRuntimeClient } from '@aws-sdk/client-bedrock-runtime'
 import { createApi } from './planner.ts'
 import { adjust, monitor } from './monitor.ts'
 import { type Store, type Profile } from './storage.ts'
@@ -11,7 +12,7 @@ const at = Date.parse('2026-12-21T14:00:00+05:30')
 const forecast = { ...sampleWeather(context.city, at), source: 'live' as const }
 const day = forecast.days[0]
 const auth = 'Bearer ' + 'a'.repeat(64)
-function fixture() {
+function fixture(local = true) {
   const rows = new Map<string, Profile>()
   const store: Store = {
     get: async (id) => structuredClone(rows.get(id)),
@@ -22,13 +23,44 @@ function fixture() {
       for (const row of rows.values()) if (row.watch) yield structuredClone(row)
     },
   }
-  const handler = createApi(store, true, async () => forecast)
+  const handler = createApi(store, local, async () => forecast)
   const send = (cmd: object, authorization = auth) =>
     handler({ headers: { authorization }, body: JSON.stringify({ ...context, ...cmd }) })
   const plan = async (key?: string): Promise<Bundle> =>
     JSON.parse((await send({ action: 'plan' }, key)).body)
   return { store, send, plan }
 }
+
+test('only the configured cloud owner can opt into Bedrock, even with a direct API request', async (t) => {
+  const { DHOOP_OWNER, DHOOP_MODEL_ID } = process.env
+  t.after(() => {
+    for (const [key, value] of Object.entries({ DHOOP_OWNER, DHOOP_MODEL_ID })) {
+      if (value === undefined) delete process.env[key]
+      else process.env[key] = value
+    }
+  })
+  const invoke = t.mock.method(BedrockRuntimeClient.prototype, 'send', async () => ({
+    output: { message: { content: [{ text: '{"topic":"sun","day":1,"fabric":null}' }] } },
+  }))
+  const { send, plan } = fixture(false)
+  const request = { action: 'ask', question: 'Sun tomorrow?', allowModel: true }
+  const visitor = 'Bearer ' + 'b'.repeat(64)
+  process.env.DHOOP_MODEL_ID = 'test-model'
+  delete process.env.DHOOP_OWNER
+  const unconfigured = await plan()
+  assert.equal(unconfigured.service.modelEnabled, false)
+  await send(request)
+  process.env.DHOOP_OWNER = unconfigured.service.ownerKey
+  assert.equal((await plan(visitor)).service.modelEnabled, false)
+  assert.equal(JSON.parse((await send(request, visitor)).body).source, 'rules')
+  assert.equal((await fixture().plan()).service.modelEnabled, false)
+  await fixture().send(request)
+  assert.equal((await plan()).service.modelEnabled, true)
+  await send({ ...request, allowModel: false })
+  assert.equal(invoke.mock.callCount(), 0)
+  assert.equal(JSON.parse((await send(request)).body).source, 'bedrock')
+  assert.equal(invoke.mock.callCount(), 1)
+})
 
 test('guard device keys, locations, unsupported actions, ids and out-of-day starts', async (t) => {
   t.mock.method(Date, 'now', () => at)

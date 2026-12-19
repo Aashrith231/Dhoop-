@@ -10,7 +10,7 @@ Parameters:
     Type: String
     AllowedPattern: '^([a-f0-9]{64})?$'
     Default: ''
-    Description: Optional browser fingerprint for private SNS alerts
+    Description: Optional browser fingerprint for private SNS alerts and Bedrock access
   ModelId:
     Type: String
     Default: ''

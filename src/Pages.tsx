@@ -12,7 +12,7 @@ import {
   ArrowRight,
 } from 'lucide-react'
 import { type Day, condition } from './weather'
-import { clock, dateText, range, duration, clothes, type Fabric } from './plan'
+import { clock, closestDryStart, dateText, range, duration, clothes, type Fabric } from './plan'
 import { Art, DayChooser, WeatherIcon, useLocal } from './shared'
 import { moods, picks, type Mood, type PickSet } from './picks'
 
@@ -124,6 +124,7 @@ export function Laundry({
   const { starts, best: anytime } = api.planner.plans[index]
   const result = time !== undefined ? starts[time] : anytime
   const dry = result?.reason === 'dry'
+  const alternative = time !== undefined ? closestDryStart(starts, time, from) : undefined
   const next = api.planner.plans[index + 1].best
   const first = Math.ceil(day.sunrise * 4)
   const times = Array.from({ length: Math.ceil(day.sunset * 4) - first }, (_, i) => (i + first) / 4)
@@ -192,14 +193,21 @@ export function Laundry({
                   : 'Check the fabric before sunset.'}
             </p>
           )}
-          {!dry && (
+          {alternative && time !== undefined && (
+            <button className="plain" onClick={() => setTime(alternative.start)}>
+              Try {clock(alternative.start)} · {duration(Math.abs(time - alternative.start))}{' '}
+              {alternative.start < time ? 'earlier' : 'later'}
+              <ArrowRight size={16} />
+            </button>
+          )}
+          {!dry && !alternative && (
             <p>
               {next?.reason === 'dry'
                 ? 'Try ' + future + ' from ' + clock(next.start) + ' to ' + clock(next.end) + '.'
                 : 'The next day also looks tricky for this fabric.'}
             </p>
           )}
-          {!dry && index === 0 && (
+          {!dry && !alternative && index === 0 && (
             <button className="plain" onClick={() => change(1)}>
               Check tomorrow <ArrowRight size={16} />
             </button>

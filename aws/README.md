@@ -10,7 +10,7 @@
 | Forecast | Public Open-Meteo API and a 15-minute cache | Same logic, plus a standalone GET /forecast Lambda |
 | Recheck | In-process 30-minute timer and in-app messages | EventBridge scheduled rule invokes Recheck Lambda |
 | Email | Disabled | Opt-in SNS topic for one confirmed demo owner only |
-| Ask Dhoop | Rule-based interpretation | Rules or optional Bedrock Converse classification with consent |
+| Ask Dhoop | Rule-based interpretation | Rules for everyone, optional Bedrock Converse classification for the demo owner |
 
 ## Local workflow
 
@@ -41,7 +41,7 @@ The personal key is a browser-held bearer capability. A hash of it is used as th
 ## Optional integrations
 
 - For a private email demo, use the intended browser’s fingerprint shown in Details as OwnerKey and configure a confirmed email subscription to the AlertsTopic stack output. The app never collects an email address. Use a dedicated topic with one recipient. Only this browser can request email when tracking. Updates are sent only for changed outcomes or shifts of at least 30 minutes. Exercise the in-app simulation instead of triggering a real email in a public demo.
-- A regional Bedrock foundation model that supports Converse can be enabled via ModelId. The model receives only the typed question and classification instructions on explicit opt-in. Times and links come from Dhoop. The model cannot decide them. The app falls back to rules if interpretation fails.
+- For Bedrock, set OwnerKey to the intended browser’s fingerprint from Details and ModelId to a regional foundation model supporting Converse. The same OwnerKey governs both Bedrock and email. Only requests from that browser with explicit opt-in can invoke the model. The model receives only the typed question and classification instructions. Dhoop calculates times and links and falls back to rules if interpretation fails.
 - The scheduled worker scans the small demo table, fetches changed forecasts and conditionally saves updates. This is suitable for a small demo. At scale use an index of due plans and queued workers. Delivery is best effort. The worker records an update before sending email and does not retry an individual failed notification.
 - DynamoDB Local ignores managed TTL deletion. The code treats expired rows as empty. Delete saved history using Details before losing the browser key.
 - To retire a deployed stack, review any data you want to keep before using SAM delete with the correct stack and region. Amplify Hosting is separate.

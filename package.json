@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "bundle": "node aws/bundle.mjs",
     "demo": "powershell -NoProfile -File aws/demo.ps1",
-    "test:demo": "node aws/check-demo.mjs"
+    "test:demo": "node aws/check-demo.mjs",
+    "test:replay": "node aws/check-replay.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-bedrock-runtime": "^3.1194.0",

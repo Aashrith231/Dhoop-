@@ -69,6 +69,17 @@ export function dryingRate(h: Hour) {
 }
 
 export type Drying = { start: number; end: number; progress: number; reason: 'rain' | 'sunset' | 'dry' }
+
+// Use the same quarter-hour estimates as the picker, including household feedback.
+export function closestDryStart(starts: Record<string, Drying>, requested: number, from: number) {
+  if (requested < from || starts[requested]?.reason === 'dry') return
+  const distance = (d: Drying) => Math.abs(d.start - requested)
+  return Object.values(starts)
+    .filter((d) => d.reason === 'dry' && d.start >= from)
+    .sort((a, b) => distance(a) - distance(b) || a.start - b.start)
+    .at(0)
+}
+
 export function estimate(day: Day, fabric: Fabric, start: number, factor = 1): Drying {
   let work = 0
   const needed = clothes[fabric] * factor

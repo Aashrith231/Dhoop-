@@ -5,6 +5,7 @@ import {
   activityNames,
   bestDrying,
   clock,
+  closestDryStart,
   dailyPlan,
   dryingRate,
   duration,
@@ -16,6 +17,23 @@ import {
 import { cities, sampleWeather } from './weather.ts'
 
 const day = sampleWeather(cities[0], Date.parse('2026-12-21')).days[0]
+
+test('a missed cutoff offers the smallest feasible same-day change, never a past start', () => {
+  const dry = (start: number) => ({ start, end: start + 2, progress: 1, reason: 'dry' as const })
+  const starts = {
+    10: dry(10),
+    10.75: dry(10.75),
+    11: { start: 11, end: 12, progress: 0.5, reason: 'rain' as const },
+    11.25: dry(11.25),
+    15: { start: 15, end: 17, progress: 0.9, reason: 'sunset' as const },
+  }
+  assert.equal(closestDryStart(starts, 15, 0)?.start, 11.25)
+  assert.equal(closestDryStart(starts, 11, 10)?.start, 10.75)
+  assert.equal(closestDryStart(starts, 11, 10.9)?.start, 11.25)
+  assert.equal(closestDryStart(starts, 11, 11.1), undefined)
+  assert.equal(closestDryStart(starts, 10, 9), undefined)
+  assert.equal(closestDryStart(starts, 15, 13), undefined)
+})
 
 test('the earliest available time rounds forward and a successful window ends in daylight', () => {
   const window = bestDrying(day, 'Cotton shirt', 10.1)
