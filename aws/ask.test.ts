@@ -9,6 +9,28 @@ import { ask } from './ask.ts'
 const days = sampleWeather(cities[0], Date.parse('2026-12-21')).days
 const context = { days, now: 8, factor: 1.2, fabric: 'Cotton shirt' as const }
 
+test('sunshine replies skip expired windows and follow the forecast into later days', async () => {
+  const overcast = structuredClone(days)
+  for (const day of overcast.slice(0, 2)) for (const h of day.hours) h.cloud = 100
+  const reply = await ask('When will it be sunny?', { ...context, days: overcast, now: 18 })
+  assert.equal(reply.link, '#forecast/2')
+  const tomorrow = await ask('Kal dhoop kab hogi?', { ...context, days: overcast })
+  assert.match(tomorrow.answer, /No sunny spells/)
+  assert.equal(tomorrow.link, '#forecast/1')
+})
+
+test('driving answer avoids fog and never presents a weather comparison as a safety guarantee', async () => {
+  const reply = await ask('When can I drive without fog or snow?', context)
+  assert.equal(reply.link, '#forecast/0')
+  assert.match(reply.answer, /visibility/i)
+  assert.match(reply.answer, /City forecast only/)
+  const snow = structuredClone(days)
+  for (const h of snow[1].hours) h.code = 73
+  const blocked = await ask('Kal gaadi kab chalau?', { ...context, days: snow })
+  assert.match(blocked.answer, /No clear two-hour daylight window.*Snow/)
+  assert.equal(blocked.link, '#forecast/1')
+})
+
 test('Hinglish laundry requests respect tomorrow, the garment and personal adjustment', async () => {
   const result = await ask('Kal meri hoodie sukh jayegi?', context)
   const dry = bestDrying(days[1], 'Hoodie', 0, context.factor)

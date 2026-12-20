@@ -13,8 +13,11 @@ import {
   Sun,
   Clock3,
   ChevronDown,
+  CloudSun,
 } from 'lucide-react'
 import { condition, type Day } from './weather'
+import { longestRemainingSunshine, nextSunshine, type SunshineWindow } from './sunshine'
+import './sunshine.css'
 import {
   clock,
   duration,
@@ -29,21 +32,26 @@ import { Dialog, Art, WeatherIcon, Option } from './shared'
 
 export function Hero({
   day,
+  days,
+  sunshine,
   now,
   name,
   snow,
   children,
 }: {
   day: Day
+  days: Day[]
+  sunshine: SunshineWindow[][]
   now: number
   name: string
   snow: boolean
   children: React.ReactNode
 }) {
   const h = day.hours[Math.floor(now)]
+  const sun = nextSunshine(days, sunshine, now)
   const greeting = now < 12 ? 'morning' : now < 17 ? 'afternoon' : 'evening'
   return (
-    <section className="hero">
+    <section className="hero with-sunshine">
       {snow && <div className="snowfall" aria-hidden="true" />}
       {children}
       <div className="date">
@@ -64,7 +72,10 @@ export function Hero({
             <WeatherIcon hour={h} size={21} />
             {condition(h.code)}
           </b>
-          <span>Feels like {Math.round(h.feels)}°</span>
+          <div className="cloud-summary">
+            <span>Feels like {Math.round(h.feels)}°</span>
+            <span>{Math.round(h.cloud)}% cloud cover</span>
+          </div>
         </div>
       </div>
       <div className="hero-stats">
@@ -81,6 +92,14 @@ export function Hero({
           {clock(day.sunset)}
         </span>
       </div>
+      <a className="sun-outlook" href={'#forecast/' + sun.index}>
+        <CloudSun size={26} aria-hidden="true" />
+        <span>
+          <small>{sun.title}</small>
+          <b>{sun.text.replace(/ (?=[ap]m\b)/g, '\u00a0')}</b>
+        </span>
+        <ChevronRight size={17} aria-hidden="true" />
+      </a>
       <a href="#forecast" className="forecast-link">
         Hourly forecast <ArrowUpRight size={16} />
       </a>
@@ -97,10 +116,10 @@ export function SunCard({
   day: Day
   now: number
   index: number
-  windows: { start: number; end: number }[]
+  windows: SunshineWindow[]
 }) {
   const span = day.sunset - day.sunrise
-  const clearest = windows.slice().sort((a, b) => b.end - b.start - (a.end - a.start))[0]
+  const clearest = longestRemainingSunshine(windows, index === 0 ? now : 0)
   const daylight = index === 0 && now > day.sunrise && now < day.sunset
   const progress = daylight ? (now - day.sunrise) / span : 0.5
   const sunX = 12 + 336 * progress,
@@ -159,9 +178,15 @@ export function SunCard({
       <div className="brightest">
         {clearest ? (
           <>
-            <span>Sunniest stretch</span>
-            <b>{range(clearest.start, clearest.end)}</b>
+            <span>Longest sunny spell</span>
+            <b>
+              {index === 0 && clearest.start === now
+                ? 'Now until ' + clock(clearest.end)
+                : range(clearest.start, clearest.end)}
+            </b>
           </>
+        ) : index === 0 ? (
+          'No more sunshine expected today'
         ) : (
           'Little direct sunshine expected'
         )}

@@ -141,13 +141,16 @@ export function dailyPlan(
   factor = 1,
 ): Activity[] {
   const daylight = day.hours.filter((h) => h.time >= day.sunrise && h.time + 1 <= day.sunset)
-  const bright = daylight.filter(sunny)
+  const bright = daylight.filter((h) => sunny(h) && h.time + 1 > from)
   const clear = daylight.filter((h) => !wet(h) && h.visibility >= 1)
   const dry = bestDrying(day, fabric, from, factor)
   const pick = (list: Hour[], rate: (h: Hour) => number) =>
     list.slice().sort((a, b) => rate(b) - rate(a))[0]
   const warm = pick(daylight, (h) => h.temp - Math.abs(h.time - 13) * 0.001)
-  const peak = pick(bright, (h) => h.radiation)
+  const peak = pick(
+    bright.filter((h) => h.time >= from),
+    (h) => h.radiation,
+  )
   const sun = pick(bright, (h) => h.radiation - Math.abs(21 - h.feels) * 24)
   const walk = pick(
     clear,
@@ -189,8 +192,8 @@ export function dailyPlan(
   )
   add(
     2,
-    sun?.time,
-    1,
+    sun && Math.max(sun.time, from),
+    sun ? sun.time + 1 - Math.max(sun.time, from) : 1,
     sun ? 'Sunny · Feels like ' + Math.round(sun.feels) + '°C' : 'Limited sunshine',
     sun
       ? 'The forecast shows ' +

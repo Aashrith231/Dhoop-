@@ -112,8 +112,18 @@ export function DayChooser({
   index: number
   onChange: (i: number) => void
 }) {
+  const row = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const container = row.current
+    const selected = container?.children[index]
+    if (!container || !selected) return
+    const tab = selected.getBoundingClientRect()
+    const viewport = container.getBoundingClientRect()
+    if (tab.right > viewport.right) container.scrollLeft += tab.right - viewport.right
+    if (tab.left < viewport.left) container.scrollLeft -= viewport.left - tab.left
+  }, [index])
   return (
-    <div className="switch">
+    <div className="switch" ref={row}>
       {days.map((d, i) => (
         <button key={d.date} aria-pressed={index === i} onClick={() => onChange(i)}>
           {i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : dateText(d.date)}

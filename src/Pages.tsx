@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import type { Controller } from './usePlanner'
 import { Tracking } from './Tracking'
+import { Drive } from './Drive'
+import { visibilityLabel } from './driving'
+import { remainingSunshine, type SunshineWindow } from './sunshine'
 import {
   Bookmark,
   Check,
@@ -11,18 +14,27 @@ import {
   Sun,
   ArrowRight,
 } from 'lucide-react'
-import { type Day, condition } from './weather'
+import { type Day, type Forecast, condition } from './weather'
 import { clock, closestDryStart, dateText, range, duration, clothes, type Fabric } from './plan'
 import { Art, DayChooser, WeatherIcon, useLocal } from './shared'
 import { moods, picks, type Mood, type PickSet } from './picks'
 
-function Sunshine({ day, windows }: { day: Day; windows: { start: number; end: number }[] }) {
+function Sunshine({ from, windows }: { from: number; windows: SunshineWindow[] }) {
+  const upcoming = remainingSunshine(windows, from)
   return (
     <div className="sunny">
       <Sun size={21} />
       <span>
-        <b>{windows.length ? 'Sunny spells' : 'Little direct sunshine expected'}</b>{' '}
-        {windows.map((w) => range(w.start, w.end)).join(' · ')}
+        <b>
+          {upcoming.length
+            ? 'Sunny spells'
+            : from
+              ? 'No more sunny spells expected today'
+              : 'Little direct sunshine expected'}
+        </b>{' '}
+        {upcoming
+          .map((w) => (w.start === from ? 'Now until ' + clock(w.end) : range(w.start, w.end)))
+          .join(' · ')}
       </span>
     </div>
   )
@@ -30,17 +42,18 @@ function Sunshine({ day, windows }: { day: Day; windows: { start: number; end: n
 
 export function ForecastPage({
   sunshine,
-  days,
+  forecast,
   now,
   initialDay,
 }: {
-  sunshine: { start: number; end: number }[][]
-  days: Day[]
+  sunshine: SunshineWindow[][]
+  forecast: Forecast
   now: number
   initialDay: number
 }) {
   const [index, setIndex] = useState(initialDay)
   const [showAll, setShowAll] = useState(false)
+  const { days } = forecast
   const day = days[index]
   return (
     <div className="subpage">
@@ -53,7 +66,8 @@ export function ForecastPage({
             {Math.round(day.high)}° / {Math.round(day.low)}°
           </b>
         </div>
-        <Sunshine day={day} windows={sunshine[index]} />
+        <Sunshine from={index === 0 && !showAll ? now : 0} windows={sunshine[index]} />
+        <Drive forecast={forecast} index={index} now={now} />
         {index === 0 && now >= 1 && (
           <button className="plain earlier" onClick={() => setShowAll(!showAll)}>
             {showAll ? 'Show from now' : 'Include earlier hours'}
@@ -65,11 +79,12 @@ export function ForecastPage({
               <tr>
                 <th>Time</th>
                 <th>Skies</th>
+                <th>Visibility</th>
                 <th>Temp.</th>
                 <th>Feels like</th>
                 <th>Humidity</th>
                 <th>Wind</th>
-                <th>Rain</th>
+                <th>Precip. chance</th>
               </tr>
             </thead>
             <tbody>
@@ -84,9 +99,13 @@ export function ForecastPage({
                     <td>
                       <span>
                         <WeatherIcon hour={h} size={20} />
-                        {condition(h.code)}
+                        <span className="sky-report">
+                          {condition(h.code)}
+                          <small>{Math.round(h.cloud)}% cloud cover</small>
+                        </span>
                       </span>
                     </td>
+                    <td>{visibilityLabel(h.visibility)}</td>
                     <td>{Math.round(h.temp)}°C</td>
                     <td>{Math.round(h.feels)}°C</td>
                     <td>{h.humidity}%</td>
@@ -213,7 +232,7 @@ export function Laundry({
             </button>
           )}
           {(index !== 0 || now < day.sunset || time !== undefined) && (
-            <Sunshine day={day} windows={api.planner.sunshine[index]} />
+            <Sunshine from={from} windows={api.planner.sunshine[index]} />
           )}
           <Tracking api={api} day={day} result={result} now={now} key={day.date + fabric + time} />
           <details>

@@ -1,5 +1,7 @@
 import { BedrockRuntimeClient, ConverseCommand } from '@aws-sdk/client-bedrock-runtime'
-import { bestDrying, clock, clothes, dailyPlan, range, type Fabric } from '../src/plan.ts'
+import { bestDrying, clock, clothes, dailyPlan, range, sunnyWindows, type Fabric } from '../src/plan.ts'
+import { drivingWindow, visibilityLabel } from '../src/driving.ts'
+import { nextSunshine } from '../src/sunshine.ts'
 import { picks } from '../src/picks.ts'
 import type { Day } from '../src/weather.ts'
 
@@ -14,11 +16,13 @@ const topics = [
   'blankets',
   'tea',
   'plants',
+  'drive',
   'cosy',
   'other',
 ] as const
 type Intent = { topic: (typeof topics)[number]; day: 0 | 1; fabric: Fabric | null }
 const patterns: [Intent['topic'], RegExp][] = [
+  ['drive', /(?:driv(?:e|ing)|car trip|road trip|gaadi|gadi|ड्राइव|गाड़ी)/],
   ['cosy', /movies?|films?|cinema|cosy|cozy|snack|drink|food|recipe|khana|khaana|dekh|romantic|फिल्म/],
   ['blankets', /air.*(blanket|bedding|kambal)/],
   ['laundry', /laundry|wash|clothes|kap[dr]|s(oo|u)kh|dhona|dhoun|कपड़|सूख|धो/],
@@ -43,7 +47,12 @@ function classify(q: string): Intent {
   const fabric = items.find(([, match]) => match.test(q))?.[0] ?? null
   const topic = patterns.find(([, match]) => match.test(q))?.[0]
   return {
-    topic: fabric && topic !== 'blankets' ? 'laundry' : (topic ?? 'other'),
+    topic:
+      fabric && topic !== 'blankets'
+        ? 'laundry'
+        : topic === 'drive' && /how to drive|driving lessons/.test(q)
+          ? 'other'
+          : (topic ?? 'other'),
     day: /tomorrow|\bkal\b|कल/.test(q) ? 1 : 0,
     fabric,
   }
@@ -132,11 +141,53 @@ export async function ask(question: string, context: Context, allowModel = false
   const when = lang ? ['Aaj', 'Kal'] : ['Today', 'Tomorrow']
   const { days, now, factor } = context
   if (topic === 'cosy') return { source, ...pairing(q, days[day].date) }
+  if (topic === 'drive') {
+    const first = drivingWindow(days, day, now)
+    const alternative = day === 0 && !first.slot ? drivingWindow(days, 1, now) : undefined
+    const selected = alternative?.slot ? alternative : first
+    const i = alternative?.slot ? 1 : day
+    const slot = selected.slot
+    const message = slot
+      ? when[i] +
+        ' · ' +
+        range(slot.start, slot.end) +
+        '. ' +
+        selected.reason +
+        ' Forecast visibility of at least ' +
+        visibilityLabel(slot.visibility) +
+        '.'
+      : when[i] + ' · No clear two-hour daylight window. ' + selected.reason
+    return {
+      source,
+      link: '#forecast/' + i,
+      answer:
+        (alternative?.slot ? when[0] + ' · ' + first.reason + ' ' : '') +
+        message +
+        ' City forecast only. Check your route for ice, closures and local advisories.',
+    }
+  }
+  if (topic === 'sun') {
+    if (day === 1) {
+      const tomorrow = sunnyWindows(days[1])[0]
+      return {
+        source,
+        link: '#forecast/1',
+        answer:
+          when[1] +
+          ' · ' +
+          (tomorrow
+            ? 'Sunshine expected ' + range(tomorrow.start, tomorrow.end) + '.'
+            : 'No sunny spells forecast.'),
+      }
+    }
+    const sun = nextSunshine(days, days.map(sunnyWindows), now)
+    return { source, link: '#forecast/' + sun.index, answer: sun.title + '. ' + sun.text + '.' }
+  }
   if (topic === 'other')
     return {
       source,
       answer:
-        'I can help with outdoor drying, warm hours, walks and winter movie nights. Try “Will my hoodie dry tomorrow?”',
+        'I can help with drying, sunshine, walks, driving weather and winter movie nights. Try “When will it be sunny?”',
       link: '',
     }
 

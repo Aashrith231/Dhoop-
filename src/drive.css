@@ -1,0 +1,138 @@
+.daily-column {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.drive-inline {
+  margin: 4px 0 18px;
+  padding: 16px 20px;
+  background: #edf6ff;
+  border-radius: 14px;
+}
+.drive-heading,
+.drive-time,
+.drive-time span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.drive-heading > svg {
+  color: #266cb1;
+}
+.drive-heading .more {
+  margin-left: auto;
+  gap: 2px;
+}
+.drive-inline .drive-heading h2 {
+  font-size: 20px;
+}
+.drive-time {
+  margin: 14px 0 6px;
+  column-gap: 16px;
+}
+.drive-time b {
+  font-size: 17px;
+}
+.drive-time span {
+  font-size: 14px;
+  gap: 5px;
+  color: #215c87;
+}
+.drive p {
+  margin: 6px 0;
+}
+.drive .drive-caution,
+.drive details p {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.drive details {
+  margin-top: 12px;
+  border-color: var(--line);
+  font-size: 14px;
+}
+.tablewrap .sky-report {
+  display: grid;
+  gap: 2px;
+}
+.sky-report small {
+  color: var(--muted);
+}
+.tablewrap tr > :first-child {
+  position: sticky;
+  left: 0;
+}
+.tablewrap td:first-child {
+  background: var(--paper);
+}
+.tablewrap .current td:first-child {
+  background: #e3f1ff;
+}
+.drive summary {
+  color: var(--accent);
+  font-weight: 600;
+}
+@media (min-width: 781px) {
+  .daily-column {
+    display: contents;
+  }
+  .dashboard .drive {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: minmax(280px, 0.87fr) 1.13fr;
+    column-gap: 30px;
+    align-items: start;
+  }
+  .dashboard .drive .drive-heading,
+  .dashboard .drive details {
+    grid-column: 1 / -1;
+  }
+  .dashboard .drive-time {
+    grid-column: 1;
+    grid-row: 2 / span 3;
+    flex-direction: column;
+    align-items: start;
+  }
+  .dashboard .drive p {
+    grid-column: 2;
+    margin: 3px 0;
+  }
+  .dashboard .drive p:first-of-type {
+    margin-top: 14px;
+  }
+  .dashboard .drive p:only-of-type {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 560px) {
+  .tablewrap td,
+  .tablewrap th {
+    padding: 10px 6px;
+    font-size: 13px;
+  }
+  .tablewrap td span {
+    gap: 6px;
+  }
+  .drive-inline {
+    padding: 14px;
+  }
+  .drive .drive-heading h2 {
+    font-size: 20px;
+  }
+  .drive-time b {
+    font-size: 16px;
+  }
+  .drive .more {
+    font-size: 13px;
+  }
+}
+@media (max-width: 380px) {
+  .drive-heading > svg {
+    display: none;
+  }
+  .drive .drive-heading h2 {
+    font-size: 18px;
+  }
+}

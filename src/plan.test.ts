@@ -122,6 +122,12 @@ test('all-day rain keeps indoor plans and leaves outdoor activities unscheduled'
   }
 })
 
+test('sun activities exclude elapsed sunshine and clip a spell already in progress', () => {
+  const noon = dailyPlan(day, [2], 'Cotton shirt', 12.25)[0]
+  assert.ok(noon.start != null && noon.start >= 12.25)
+  assert.ok(dailyPlan(day, [2, 5], 'Cotton shirt', 18).every((a) => a.start === undefined))
+})
+
 test('clock labels round minutes, switch at noon and suppress redundant suffixes', () => {
   assert.equal(clock(0), '12:00 am')
   assert.equal(clock(11.999), '12:00 pm')

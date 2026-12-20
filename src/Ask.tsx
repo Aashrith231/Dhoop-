@@ -12,6 +12,8 @@ type AskProps = {
 
 const examples = [
   'Kal hoodie sukh jayegi?',
+  'When will it be sunny?',
+  'When can I drive without fog or snow?',
   'When should I take a bath?',
   'Pick a winter film and snacks',
 ]

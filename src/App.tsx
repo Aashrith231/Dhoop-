@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { usePlanner } from './usePlanner'
 import { Ask } from './Ask'
+import { Drive } from './Drive'
 import { ServiceDetails } from './Tracking'
 import { clothes } from './plan'
 
@@ -132,7 +133,7 @@ export function App() {
   const planIndex = chosen < 0 ? (hour >= days[0].sunset ? 1 : 0) : chosen
   const [path, dayParam] = page.split('/')
   const current = links.find(([key]) => key === path)?.[0] || 'today'
-  const initialDay = dayParam === '1' ? 1 : 0
+  const initialDay = /^[0-6]$/.test(dayParam) && Number(dayParam) < days.length ? Number(dayParam) : 0
   const status = loading
     ? data.source === 'sample'
       ? 'Sample weather · Fetching forecast…'
@@ -194,7 +195,14 @@ export function App() {
         )}
         {current === 'today' ? (
           <>
-            <Hero day={days[0]} now={hour} name={name} snow={snow}>
+            <Hero
+              day={days[0]}
+              days={days}
+              sunshine={planner.sunshine}
+              now={hour}
+              name={name}
+              snow={snow}
+            >
               {service && <Ask send={api.ask} modelEnabled={service.modelEnabled} />}
             </Hero>
             {api.personal.watch && (
@@ -203,17 +211,20 @@ export function App() {
               </a>
             )}
             <div className="dashboard">
-              <Daily
-                key={date}
-                activities={planner.plans[planIndex].activities}
-                index={planIndex}
-                setIndex={(i) => setPlanDate(days[i].date)}
-                now={hour}
-                days={days}
-                fabric={fabric}
-                ids={ids}
-                setIds={setIds}
-              />
+              <div className="daily-column">
+                <Daily
+                  key={date}
+                  activities={planner.plans[planIndex].activities}
+                  index={planIndex}
+                  setIndex={(i) => setPlanDate(days[i].date)}
+                  now={hour}
+                  days={days}
+                  fabric={fabric}
+                  ids={ids}
+                  setIds={setIds}
+                />
+                <Drive forecast={data} index={planIndex} now={hour} home />
+              </div>
               <aside>
                 <SunCard
                   windows={planner.sunshine[planIndex]}
@@ -230,14 +241,14 @@ export function App() {
             sunshine={planner.sunshine}
             key={page}
             initialDay={initialDay}
-            days={days}
+            forecast={data}
             now={hour}
           />
         ) : current === 'laundry' ? (
           <Laundry
             api={api}
             key={page + date + city.name}
-            initialDay={initialDay}
+            initialDay={initialDay === 1 ? 1 : 0}
             days={days}
             now={hour}
             fabric={fabric}

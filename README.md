@@ -10,6 +10,14 @@ Choose tomorrow’s laundry and track a load. Even with the tab closed, EventBri
 
 The snowfall is decorative. Use the snowflake button to switch it off. The weather beside the temperature comes from the hourly forecast.
 
+## When will the clouds clear?
+
+The home screen shows the current hour’s forecast cloud cover and the next expected sunny spell across seven days. A spell in progress shows its end time. Tap the time to open that day’s forecast, or ask **When will it be sunny?** The hourly view hides elapsed hours today until you choose **Include earlier hours**.
+
+**Driving outlook** compares two consecutive daylight hours at a time. It favours the pair with the highest minimum forecast visibility. Try **When can I drive without fog or snow?** in Ask Dhoop. The homepage and the AWS Lambda answer use the same comparison. Forecast lets you check any of the seven days.
+
+The comparison requires visibility of at least 5 km, temperature above 2°C, wind below 40 km/h and less than a 40% precipitation chance in each hour. It excludes fog and precipitation codes and looks back up to 24 hours for snow, freezing fog or freezing precipitation within the available forecast. These are app filters, not official travel thresholds. Dhoop withholds driving windows on sample and cached weather. City forecasts cannot tell you whether your route is open or icy. Check local advisories and [winter travel guidance](https://www.nhtsa.gov/winter-driving-tips) before leaving.
+
 ## The Delhi example
 
 We recorded an Open-Meteo forecast on 19 December 2026. These results are for Sunday 20 December in New Delhi, with sunset at 5:29 pm IST.
@@ -49,6 +57,7 @@ For everyday development start DynamoDB Local with `./aws/start-local-db.ps1` an
 ## Limits and data
 
 - Planning uses IST. The app chooses tomorrow after sunset. Activities are independent suggestions, so some can overlap. The bathing suggestion uses outdoor temperature. It cannot measure water or bathroom temperature.
+- Sunshine is estimated from [Open-Meteo’s hourly forecast](https://open-meteo.com/en/docs). A qualifying hour requires daylight, at least 100 W/m² shortwave radiation, cloud cover below 65%, visibility of at least 1 km, a clear to partly cloudy weather code and precipitation probability below 40%. Local shade and passing clouds can change actual conditions.
 - The drying model scores 15-minute intervals using solar radiation, humidity, wind and temperature. It assumes spin-dried outdoor laundry. A wet weather code or at least a 40% precipitation chance interrupts drying. These thresholds and fabric weights are heuristics that still need field testing.
 - Early and damp reports decrease or increase the household drying work multiplier by 0.10, bounded to 0.75–1.35. On-time reports leave it unchanged. A 10% change in work does not imply a 10% change in time. The baseline and adjusted times use the same forecast and start. No model is trained.
 - A random key stays in the browser. A hash identifies a profile with one active load, city coordinates, an adjustment and the last 20 feedback records. Clear tracked data using the footer details before deleting site storage. Names, activity choices and saved film pairings stay in browser storage. No photos or device location permissions.
