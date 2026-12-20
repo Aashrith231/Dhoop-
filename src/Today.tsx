@@ -31,17 +31,20 @@ export function Hero({
   day,
   now,
   name,
+  snow,
   children,
 }: {
   day: Day
   now: number
   name: string
+  snow: boolean
   children: React.ReactNode
 }) {
   const h = day.hours[Math.floor(now)]
   const greeting = now < 12 ? 'morning' : now < 17 ? 'afternoon' : 'evening'
   return (
     <section className="hero">
+      {snow && <div className="snowfall" aria-hidden="true" />}
       {children}
       <div className="date">
         <CalendarDays size={17} />

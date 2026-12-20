@@ -9,6 +9,7 @@ import {
   Shirt,
   Coffee,
   Settings,
+  Snowflake,
   MapPin,
   ChevronDown,
   CloudSun,
@@ -24,6 +25,7 @@ import { ForecastPage, Laundry, Cosy } from './Pages'
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/fraunces'
 import './style.css'
+import './winter.css'
 
 const links = [
   ['today', 'Today', LayoutGrid],
@@ -95,6 +97,7 @@ function CityDialog({
 export function App() {
   const [page, setPage] = useState(location.hash.slice(1))
   const [city, setCity] = useLocal('city', cities[0])
+  const [snow, setSnow] = useLocal('snow', true)
   const [name, setName] = useLocal('name', import.meta.env.DEV ? 'Ashrith' : '')
   const [fabric, setFabric] = useLocal<Fabric>('fabric', 'Cotton shirt')
   const [ids, setIds] = useLocal('routine', [0, 1, 2, 3, 6])
@@ -141,6 +144,7 @@ export function App() {
         ' IST'
   return (
     <>
+      {snow && <div className="snowfall" aria-hidden="true" />}
       <header>
         <div className="wrap top">
           <a href="#today" className="brand">
@@ -156,6 +160,10 @@ export function App() {
             ))}
           </nav>
           <div className="tools">
+            <button className="round snow-toggle" aria-label="Decorative snow" aria-pressed={snow}
+              title={snow ? 'Hide decorative snow' : 'Show decorative snow'} onClick={() => setSnow(!snow)}>
+              <Snowflake size={19} />
+            </button>
             <button className="location" onClick={() => setModal('city')}>
               <MapPin size={18} />
               <span>{city.name}</span>
@@ -181,7 +189,7 @@ export function App() {
         )}
         {current === 'today' ? (
           <>
-            <Hero day={days[0]} now={hour} name={name}>
+            <Hero day={days[0]} now={hour} name={name} snow={snow}>
               {service && <Ask send={api.ask} modelEnabled={service.modelEnabled} />}
             </Hero>
             {api.personal.watch && (
