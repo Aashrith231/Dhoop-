@@ -14,11 +14,14 @@ class ReleaseChecks(unittest.TestCase):
         self.session.client.side_effect = lambda service, **kwargs: clients[service]
         self.sts.get_caller_identity.return_value = {'Account': '123456789012'}
         self.plan = dict(accountId='123456789012', accountPlanType='FREE', accountPlanStatus='ACTIVE')
+        self.plan['accountPlanRemainingCredits'] = dict(amount=100, unit='USD')
         self.billing.get_account_plan_state.return_value = self.plan
 
     def test_fails_closed_before_stack_access(self):
         for change in [{'accountId': '000000000000'}, {'accountPlanType': 'PAID'},
-                       {'accountPlanStatus': 'EXPIRED'}, {'accountPlanStatus': None}]:
+                       {'accountPlanStatus': 'EXPIRED'}, {'accountPlanStatus': None},
+                       {'accountPlanRemainingCredits': None},
+                       {'accountPlanRemainingCredits': dict(amount=10, unit='USD')}]:
             with self.subTest(change=change):
                 self.billing.get_account_plan_state.return_value = self.plan | change
                 with self.assertRaises(SystemExit):

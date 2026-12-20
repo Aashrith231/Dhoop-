@@ -54,8 +54,13 @@ def preflight(session):
         raise SystemExit('Account plan could not be verified.')
     print('AWS account ending', identity['Account'][-4:], 'in', session.region_name,
           plan.get('accountPlanType'), plan.get('accountPlanStatus'))
+    balance = plan.get('accountPlanRemainingCredits') or {}
+    print('Estimated account credits remaining:', balance.get('amount', 'unknown'),
+          balance.get('unit', ''), 'Plan expiry:', plan.get('accountPlanExpirationDate', 'unknown'))
     if plan.get('accountPlanType') != 'FREE' or plan.get('accountPlanStatus') != 'ACTIVE':
         raise SystemExit('An active Free account plan is required by this release script.')
+    if balance.get('unit') != 'USD' or not (balance.get('amount') or 0) > 10:
+        raise SystemExit('Unable to confirm more than $10 in Free plan credits. Release paused.')
     cf = session.client('cloudformation')
     try:
         current = cf.describe_stacks(StackName=STACK)['Stacks'][0]
@@ -105,6 +110,7 @@ def release(session, cf, directory):
         raise SystemExit('Amplify job still pending. Inspect the current job before retrying.')
     print('Amplify published', outputs['WebsiteUrl'])
     subprocess.run(['node', 'aws/check-cloud.mjs', outputs['WebsiteUrl'], outputs['PlannerUrl']], check=True)
+    preflight(session)
 
 
 def main():

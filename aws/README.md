@@ -47,6 +47,12 @@ The following command provisions the public resources. It builds and deploys the
 
 If the upload or browser check fails after provisioning, inspect the existing stack and Amplify job before retrying. The resources may already be running. To stop using the profile, run `aws logout --profile dhoop`. Signing out leaves deployed resources running.
 
+### Check the live demo
+
+Run `python aws/publish.py check` in the SAM environment to see the current AWS account plan, estimated remaining credits and expiry. The publisher checks before and after release and refuses to publish with $10 or less remaining. Billing data can lag. This is a release check only. Existing resources continue to serve traffic. Check the [AWS Billing console](https://console.aws.amazon.com/billing/home#/credits) for account-wide usage.
+
+On a fresh stack, `python aws/check_watch.py` checks the enabled EventBridge rule and target, saves a disposable cotton shirt plan using live weather, invokes the recheck worker once, reads the updated watch through the public API and removes the test row. It skips manual invocation if another profile exists. This tests the worker independently of waiting for a scheduled tick.
+
 ## Alternative setup with a separately managed Amplify app
 
 The local demo is sufficient to run and verify the app. The following commands would provision metered public resources. Use a configured AWS account and review the proposed changes and pricing first.

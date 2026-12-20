@@ -1,5 +1,9 @@
 # Dhoop
 
+[Try Dhoop on AWS Amplify](https://main.d20bh95ugxhl04.amplifyapp.com) · Mumbai region
+
+Choose tomorrow’s laundry and track a load. Even with the tab closed, EventBridge runs a Lambda every 30 minutes to check active loads against Open-Meteo. Reopen the same browser to see the latest check saved in DynamoDB. If the original window looks too wet or too short before you start, the worker looks for a better time that day or the next. Your tracked time stays unchanged.
+
 **Will Sunday’s wash be dry for school on Monday?** Dhoop turns an hourly forecast for an Indian city into a plan for the winter daylight left. Ask in English or Hinglish, choose a garment and check a hang time. If it’s too late, one tap selects the closest start that could still work that day.
 
 ![Dhoop showing a New Delhi winter evening, tomorrow’s routine and daylight hours](docs/dhoop.jpg)

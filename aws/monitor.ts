@@ -1,4 +1,4 @@
-import { clock, estimate, type Drying } from '../src/plan.ts'
+import { bestDrying, clock, estimate, type Drying } from '../src/plan.ts'
 import { timeIST, todayIST, type City, type Day, type Forecast } from '../src/weather.ts'
 import type { Outcome, Watch } from '../src/planning.ts'
 import type { Store, Profile } from './storage.ts'
@@ -22,7 +22,13 @@ export function difference(before: Drying, after: Drying) {
 export function recheck(watch: Watch, day: Day, factor: number, at: number): Watch {
   const current = estimate(day, watch.fabric, watch.start, factor)
   const change = difference(watch.current, current)
-  return { ...watch, checkedAt: at, ...(change ? { change, current } : {}) }
+  return {
+    ...watch,
+    checkedAt: at,
+    checks: (watch.checks ?? 0) + 1,
+    backup: undefined,
+    ...(change ? { change, current } : {}),
+  }
 }
 export function observe(profile: Profile, outcome: Outcome) {
   const { fabric, start, date, expected } = profile.watch!
@@ -51,6 +57,21 @@ export async function monitor(
       const day = forecast.days.find((d) => d.date === w.date)
       if (!day || forecast.source !== 'live') continue
       const next = recheck(w, day, p.factor, at)
+      // Suggest a new start only if the garment hasn't gone outside yet.
+      if (next.current.reason !== 'dry' && (w.date > date || timeIST(at) < w.start)) {
+        for (const candidate of forecast.days.filter((d) => d.date >= w.date).slice(0, 2)) {
+          const from = candidate.date === date ? timeIST(at) : 0
+          const slot = bestDrying(candidate, w.fabric, from, p.factor)
+          if (slot?.reason === 'dry') {
+            next.backup = {
+              date: candidate.date,
+              start: slot.start,
+              end: slot.end,
+            }
+            break
+          }
+        }
+      }
       p.watch = next
       await store.save(p)
       checked++

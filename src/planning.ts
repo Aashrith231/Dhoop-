@@ -19,6 +19,8 @@ export type Watch = {
   expected: number
   current: Drying
   checkedAt: number
+  checks?: number
+  backup?: { date: string; start: number; end: number }
   change?: string
   email: boolean
 }

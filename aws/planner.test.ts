@@ -9,7 +9,10 @@ import { type Bundle } from '../src/planning.ts'
 
 const context = { city: cities[0], fabric: 'Cotton shirt' }
 const at = Date.parse('2026-12-21T14:00:00+05:30')
-const forecast = { ...sampleWeather(context.city, at), source: 'live' as const }
+const forecast = {
+  ...sampleWeather(context.city, at),
+  source: 'live' as const,
+}
 const day = forecast.days[0]
 const auth = 'Bearer ' + 'a'.repeat(64)
 function fixture(local = true) {
@@ -25,7 +28,10 @@ function fixture(local = true) {
   }
   const handler = createApi(store, local, async () => forecast)
   const send = (cmd: object, authorization = auth) =>
-    handler({ headers: { authorization }, body: JSON.stringify({ ...context, ...cmd }) })
+    handler({
+      headers: { authorization },
+      body: JSON.stringify({ ...context, ...cmd }),
+    })
   const plan = async (key?: string): Promise<Bundle> =>
     JSON.parse((await send({ action: 'plan' }, key)).body)
   return { store, send, plan }
@@ -34,16 +40,27 @@ function fixture(local = true) {
 test('only the configured cloud owner can opt into Bedrock, even with a direct API request', async (t) => {
   const { DHOOP_OWNER, DHOOP_MODEL_ID } = process.env
   t.after(() => {
-    for (const [key, value] of Object.entries({ DHOOP_OWNER, DHOOP_MODEL_ID })) {
+    for (const [key, value] of Object.entries({
+      DHOOP_OWNER,
+      DHOOP_MODEL_ID,
+    })) {
       if (value === undefined) delete process.env[key]
       else process.env[key] = value
     }
   })
   const invoke = t.mock.method(BedrockRuntimeClient.prototype, 'send', async () => ({
-    output: { message: { content: [{ text: '{"topic":"sun","day":1,"fabric":null}' }] } },
+    output: {
+      message: {
+        content: [{ text: '{"topic":"sun","day":1,"fabric":null}' }],
+      },
+    },
   }))
   const { send, plan } = fixture(false)
-  const request = { action: 'ask', question: 'Sun tomorrow?', allowModel: true }
+  const request = {
+    action: 'ask',
+    question: 'Sun tomorrow?',
+    allowModel: true,
+  }
   const visitor = 'Bearer ' + 'b'.repeat(64)
   process.env.DHOOP_MODEL_ID = 'test-model'
   delete process.env.DHOOP_OWNER
@@ -86,7 +103,11 @@ test('feedback affects a future estimate only for that browser, once per load, a
   const tracked = await plan()
   assert.equal(tracked.personal.watch?.expected, first.planner.plans[0].starts[10].end)
   assert.equal((await plan('Bearer ' + 'b'.repeat(64))).personal.watch, undefined)
-  const feedback = { action: 'feedback', watchId: tracked.personal.watch!.id, outcome: 'damp' }
+  const feedback = {
+    action: 'feedback',
+    watchId: tracked.personal.watch!.id,
+    outcome: 'damp',
+  }
   assert.equal((await send(feedback)).statusCode, 200)
   assert.equal((await send(feedback)).statusCode, 400)
   const after = await plan()
@@ -131,9 +152,21 @@ test('simulation is read-only, scheduled rechecks persist and notify only for a 
     )
   assert.deepEqual(await check(), { changed: 1, checked: 1, failed: 0 })
   assert.equal((await plan()).personal.watch?.current.reason, 'rain')
+  const first = (await plan()).personal.watch!
+  assert.equal(first.checks, 1)
+  assert.ok(first.backup && first.backup.end > first.backup.start)
+  assert.equal(first.start, request.start)
   assert.equal((await check()).changed, 0)
   assert.equal(notices.length, 1)
   assert.match(notices[0], /rain risk/)
+  await monitor(
+    store,
+    async () => forecast,
+    async () => {},
+  )
+  const cleared = (await plan()).personal.watch!
+  assert.equal(cleared.checks, 3)
+  assert.equal(cleared.backup, undefined)
   await send({ action: 'cancel', watchId: active.id })
   assert.equal((await check()).checked, 0)
 })

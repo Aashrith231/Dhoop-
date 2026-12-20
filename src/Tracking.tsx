@@ -30,6 +30,14 @@ export function ServiceDetails({ api, close }: { api: Controller; close: () => v
       <dl className="service-list">
         <dt>Planning</dt>
         <dd>{service?.engine ?? 'Browser fallback'}</dd>
+        {service?.engine === 'Lambda' && (
+          <>
+            <dt>Requests</dt>
+            <dd>API Gateway</dd>
+            <dt>Laundry checks</dt>
+            <dd>EventBridge · 30 min</dd>
+          </>
+        )}
         <dt>Saved laundry</dt>
         <dd>{service?.storage ?? 'Unavailable'}</dd>
         <dt>Weather</dt>
@@ -182,8 +190,22 @@ export function Tracking({
               {watch.change}
             </p>
           )}
+          {watch.backup &&
+            (watch.date > todayIST() || (watch.date === todayIST() && now < watch.start)) &&
+            (watch.backup.date > todayIST() ||
+              (watch.backup.date === todayIST() && now < watch.backup.start)) && (
+              <p className="alert-change">
+                <b>Better drying window</b>
+                <br />
+                {dateText(watch.backup.date)} · Hang at {clock(watch.backup.start)}, dry around{' '}
+                {clock(watch.backup.end)}. Your tracked time stays the same.
+              </p>
+            )}
           <p>
-            Last check {dateText(todayIST(watch.checkedAt))}, {clock(timeIST(watch.checkedAt))} IST
+            {watch.checks
+              ? `${watch.checks} background check${watch.checks === 1 ? '' : 's'} · Last check`
+              : 'Saved'}{' '}
+            {dateText(todayIST(watch.checkedAt))}, {clock(timeIST(watch.checkedAt))} IST
           </p>
           {canReport ? (
             <>
@@ -238,7 +260,7 @@ export function Tracking({
             Save this garment, city and time for forecast updates and drying feedback.{' '}
             {service.engine !== 'Lambda'
               ? 'Rechecked every 30 minutes while the local server runs.'
-              : 'Checked every 30 minutes.'}
+              : 'AWS checks every 30 minutes, even when you close Dhoop. Reopen to see updates.'}
           </small>
         </>
       )}

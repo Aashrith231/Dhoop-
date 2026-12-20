@@ -84,8 +84,8 @@ export function dynamo(local: boolean): Store {
           new ScanCommand({
             TableName,
             ExclusiveStartKey: cursor,
-            FilterExpression: 'attribute_exists(#watch) AND expires > :now',
-            ExpressionAttributeNames: { '#watch': 'watch' },
+            FilterExpression: 'attribute_exists(#watch) AND #expires > :now',
+            ExpressionAttributeNames: { '#watch': 'watch', '#expires': 'expires' },
             ExpressionAttributeValues: { ':now': Math.floor(Date.now() / 1000) },
           }),
         )
