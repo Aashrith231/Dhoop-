@@ -4,7 +4,7 @@
 
 | Feature | Local SAM demo | Cloud stack when deployed |
 |---|---|---|
-| Web application | Vite preview serves the production build | Amplify Hosting via the root amplify.yml |
+| Web application | Vite preview serves the production build | Amplify Hosting with a ZIP upload or Git builds via amplify.yml |
 | Planning | Node loads SAM’s compiled planner artifact | POST /planner on HTTP API Gateway invokes Planner Lambda |
 | Storage | AWS SDK v3 with DynamoDB Local on 127.0.0.1:8111 | DynamoDB with conditional writes and a 90-day expiry after writes |
 | Forecast | Public Open-Meteo API and a 15-minute cache | Same logic, plus a standalone GET /forecast Lambda |
@@ -25,7 +25,29 @@ The script uses a private SAM settings directory under tmp and disables telemetr
 
 To build just the Lambda artifacts run `./aws/sam-build.ps1`. The script bundles the planner, SDK and shared TypeScript code with esbuild. SAM then validates the stack and copies the bundle for both Planner and Recheck. The forecast handler is standalone. The SAM message about missing package.json in those directories is expected because dependencies are already bundled.
 
-## Optional cloud deployment
+## Publish a public demo on an active Free account plan
+
+The Windows release script uses the SAM virtual environment described above, Chrome and an AWS CLI v2 browser profile. It creates a public Amplify site and backend in one stack. The site uses the AWS-provided HTTPS address and works without a Git connection. Developer tools and user data stay outside the upload.
+
+Run the first command to test the production build and ZIP locally with placeholder endpoints. It makes no AWS requests. For a real deployment, sign in with [AWS CLI browser login](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html) and check the account. These examples use Mumbai. If AWS assigned your account a different region, use it with both `login` and the script's `--region` argument.
+
+```powershell
+./tmp/sam-venv/Scripts/python.exe aws/publish.py package
+aws login --profile dhoop --region ap-south-1
+./tmp/sam-venv/Scripts/python.exe aws/publish.py check
+```
+
+The script checks the account ID, Free Tier plan and existing stack before making changes. It stops on an unverified, expired or paid plan. [AWS Free account plans](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html) are time and credit limited. Public traffic consumes credits. The script never upgrades a plan.
+
+The following command provisions the public resources. It builds and deploys the `dhoop-winter` stack using SAM with `CAPABILITY_IAM` and `--resolve-s3` for packaged code. It sets the API's allowed browser origin to the site's exact URL, builds in a temporary directory with the stack's API outputs, uploads the site to Amplify and runs a mobile Chrome check. The check requires live weather, a Lambda response and DynamoDB connectivity. Bedrock and email stay off by default.
+
+```powershell
+./tmp/sam-venv/Scripts/python.exe aws/publish.py publish
+```
+
+If the upload or browser check fails after provisioning, inspect the existing stack and Amplify job before retrying. The resources may already be running. To stop using the profile, run `aws logout --profile dhoop`. Signing out leaves deployed resources running.
+
+## Alternative setup with a separately managed Amplify app
 
 The local demo is sufficient to run and verify the app. The following commands would provision metered public resources. Use a configured AWS account and review the proposed changes and pricing first.
 
@@ -44,4 +66,4 @@ The personal key is a browser-held bearer capability. A hash of it is used as th
 - For Bedrock, set OwnerKey to the intended browser’s fingerprint from Details and ModelId to a regional foundation model supporting Converse. The same OwnerKey governs both Bedrock and email. Only requests from that browser with explicit opt-in can invoke the model. The model receives only the typed question and classification instructions. Dhoop calculates times and links and falls back to rules if interpretation fails.
 - The scheduled worker scans the small demo table, fetches changed forecasts and conditionally saves updates. This is suitable for a small demo. At scale use an index of due plans and queued workers. Delivery is best effort. The worker records an update before sending email and does not retry an individual failed notification.
 - DynamoDB Local ignores managed TTL deletion. The code treats expired rows as empty. Delete saved history using Details before losing the browser key.
-- To retire a deployed stack, review any data you want to keep before using SAM delete with the correct stack and region. Amplify Hosting is separate.
+- To retire a deployed stack, review any data you want to keep before using SAM delete with the correct stack and region. The managed site is part of the stack when HostWebsite is true. Review separately provisioned Amplify apps, CloudWatch log groups and the SAM deployment bucket separately.

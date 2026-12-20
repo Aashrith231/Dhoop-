@@ -11,3 +11,4 @@ aws/.bundle/
 **/samconfig.toml
 *.db
 *.db-*
+__pycache__/

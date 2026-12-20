@@ -2,6 +2,11 @@ AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: Dhoop winter activity planner
 Parameters:
+  HostWebsite:
+    Type: String
+    AllowedValues: ['true', 'false']
+    Default: 'false'
+    Description: Manage an Amplify website and its main branch with the stack
   WebOrigin:
     Type: String
     Default: http://localhost:5173
@@ -18,7 +23,23 @@ Parameters:
     Description: Optional regional Bedrock foundation model ID with Converse support
 Conditions:
   UseModel: !Not [!Equals [!Ref ModelId, '']]
+  CreateWebsite: !Equals [!Ref HostWebsite, 'true']
 Resources:
+  Website:
+    Type: AWS::Amplify::App
+    Condition: CreateWebsite
+    Properties:
+      Name: !Sub '${AWS::StackName}-web'
+      Platform: WEB
+      EnableBranchAutoDeletion: false
+  MainBranch:
+    Type: AWS::Amplify::Branch
+    Condition: CreateWebsite
+    Properties:
+      AppId: !GetAtt Website.AppId
+      BranchName: main
+      EnableAutoBuild: false
+      Stage: PRODUCTION
   ForecastApi:
     Type: AWS::Serverless::HttpApi
     Properties:
@@ -29,7 +50,10 @@ Resources:
         paths: {}
       CorsConfiguration:
         AllowOrigins:
-          - !Ref WebOrigin
+          - !If
+            - CreateWebsite
+            - !Sub 'https://main.${Website.DefaultDomain}'
+            - !Ref WebOrigin
         AllowMethods: [GET, POST, OPTIONS]
         AllowHeaders: [authorization, content-type]
       DefaultRouteSettings:
@@ -125,6 +149,12 @@ Resources:
           Properties:
             Schedule: rate(30 minutes)
 Outputs:
+  WebsiteUrl:
+    Condition: CreateWebsite
+    Value: !Sub 'https://main.${Website.DefaultDomain}'
+  WebsiteId:
+    Condition: CreateWebsite
+    Value: !GetAtt Website.AppId
   PlannerUrl:
     Value: !Sub 'https://${ForecastApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/planner'
   ForecastUrl:
