@@ -236,7 +236,6 @@ main.wrap {
   border-radius: var(--radius);
 }
 .hero {
-  background: #ffe2ac url('/terrace.webp') center 51% / cover;
   isolation: isolate;
   display: flex;
   flex-direction: column;
@@ -250,7 +249,6 @@ main.wrap {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, #fff3d790 1%, #fff1d247 31%, transparent 54%);
   z-index: -1;
 }
 .date {
@@ -1091,11 +1089,7 @@ summary {
     gap: 17px;
   }
   .hero {
-    background-position: 60% center;
     padding: 22px;
-  }
-  .hero:before {
-    background: linear-gradient(90deg, #ffedc5bf 10%, #ffe6bbb0 36%, transparent 59%);
   }
   .hero h1 {
     font-size: 31px;
@@ -1195,18 +1189,9 @@ summary {
 }
 @media (max-width: 560px) {
   .hero {
-    background-size: auto 76%;
-    background-position: 69% bottom;
-    background-repeat: no-repeat;
-    background-color: #ffe6b9;
     min-height: 306px;
     justify-content: flex-start;
     padding: 22px 20px;
-  }
-  .hero:before {
-    background:
-      linear-gradient(to bottom, #ffe6b9 0%, #ffe6b9 24%, transparent 51%),
-      linear-gradient(110deg, #ffe6b9 18%, #ffe6b9a8 34%, transparent 54%);
   }
   .hero h1 {
     font-size: clamp(23px, 6.65vw, 33px);
@@ -1372,9 +1357,6 @@ summary {
   .dashboard h2 {
     font-size: 20px;
   }
-  .hero {
-    background-position: 65% bottom;
-  }
   .tonight {
     background-position:
       center,
@@ -1478,16 +1460,6 @@ summary {
 @media (max-width: 940px) {
   .brightest {
     font-size: 13px;
-  }
-  .hero:before {
-    background: linear-gradient(90deg, #fff0cfa6 5%, #fff0cd91 35%, transparent 60%);
-  }
-}
-@media (max-width: 560px) {
-  .hero:before {
-    background:
-      linear-gradient(to bottom, #ffe6b9 0%, #ffe6b9 24%, transparent 51%),
-      linear-gradient(110deg, #ffe6b9 18%, #ffe6b9a8 34%, transparent 54%);
   }
 }
 @media (max-width: 360px) {

@@ -82,6 +82,10 @@ def release(session, cf, directory):
                     '--resolve-s3', '--capabilities', 'CAPABILITY_IAM',
                     '--parameter-overrides', 'HostWebsite=true', '--tags', 'Project=' + TAG,
                     '--no-confirm-changeset', '--no-fail-on-empty-changeset'], check=True)
+    publish_site(session, cf, directory)
+
+
+def publish_site(session, cf, directory):
     stack = cf.describe_stacks(StackName=STACK)['Stacks'][0]
     outputs = {o['OutputKey']: o['OutputValue'] for o in stack['Outputs']}
     archive = package(directory, outputs['PlannerUrl'], outputs['ForecastUrl'])
@@ -115,7 +119,7 @@ def release(session, cf, directory):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode', choices=['package', 'check', 'publish'])
+    parser.add_argument('mode', choices=['package', 'check', 'publish', 'site'])
     parser.add_argument('--profile', default='dhoop')
     parser.add_argument('--region', default='ap-south-1')
     args = parser.parse_args()
@@ -131,6 +135,8 @@ def main():
             return
         session = boto3.Session(profile_name=args.profile, region_name=args.region)
         cf = preflight(session)
+        if args.mode == 'site':
+            publish_site(session, cf, Path(temp))
         if args.mode == 'publish':
             subprocess.run(['powershell.exe', '-NoProfile', '-File', './aws/sam-build.ps1'], check=True)
             release(session, cf, Path(temp))

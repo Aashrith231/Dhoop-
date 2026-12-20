@@ -45,6 +45,8 @@ The following command provisions the public resources. It builds and deploys the
 ./tmp/sam-venv/Scripts/python.exe aws/publish.py publish
 ```
 
+For a frontend-only update to an existing stack, run `./tmp/sam-venv/Scripts/python.exe aws/publish.py site`. This keeps the account checks and browser test, reads the deployed API endpoints and updates only Amplify Hosting.
+
 If the upload or browser check fails after provisioning, inspect the existing stack and Amplify job before retrying. The resources may already be running. To stop using the profile, run `aws logout --profile dhoop`. Signing out leaves deployed resources running.
 
 ### Check the live demo

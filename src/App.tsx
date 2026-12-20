@@ -160,8 +160,13 @@ export function App() {
             ))}
           </nav>
           <div className="tools">
-            <button className="round snow-toggle" aria-label="Decorative snow" aria-pressed={snow}
-              title={snow ? 'Hide decorative snow' : 'Show decorative snow'} onClick={() => setSnow(!snow)}>
+            <button
+              className="round snow-toggle"
+              aria-label="Decorative snow"
+              aria-pressed={snow}
+              title={snow ? 'Hide decorative snow' : 'Show decorative snow'}
+              onClick={() => setSnow(!snow)}
+            >
               <Snowflake size={19} />
             </button>
             <button className="location" onClick={() => setModal('city')}>

@@ -6,7 +6,9 @@ Choose tomorrow’s laundry and track a load. Even with the tab closed, EventBri
 
 **Will Sunday’s wash be dry for school on Monday?** Dhoop turns an hourly forecast for an Indian city into a plan for the winter daylight left. Ask in English or Hinglish, choose a garment and check a hang time. If it’s too late, one tap selects the closest start that could still work that day.
 
-![Dhoop showing a New Delhi winter evening, tomorrow’s routine and daylight hours](docs/dhoop.jpg)
+![Dhoop showing New Delhi weather, a snowy mountain clothesline, daily activities and daylight hours](docs/dhoop.jpg)
+
+The snowfall is decorative. Use the snowflake button to switch it off. The weather beside the temperature comes from the hourly forecast.
 
 ## The Delhi example
 
