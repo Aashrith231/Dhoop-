@@ -1,0 +1,49 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Temporary Dhoop workshop demo
+Resources:
+  Profiles:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+  Web:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: '$default'
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 30
+        ThrottlingRateLimit: 10
+  Dhoop:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: function.zip
+      Runtime: nodejs22.x
+      Handler: index.handler
+      Timeout: 25
+      MemorySize: 384
+      Environment:
+        Variables:
+          DHOOP_TABLE: !Ref Profiles
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:Scan]
+              Resource: !GetAtt Profiles.Arn
+      Events:
+        Website:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Web
+        Recheck:
+          Type: Schedule
+          Properties:
+            Schedule: rate(30 minutes)
+Outputs:
+  Website:
+    Value: !Sub 'https://${Web}.execute-api.${AWS::Region}.${AWS::URLSuffix}'
